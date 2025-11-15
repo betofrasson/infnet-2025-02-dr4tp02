@@ -1,0 +1,36 @@
+@startuml
+title Arquitetura de Publicação de Evento de Domínio - Pet Friends
+
+actor "Tutor / Cliente" as Cliente
+
+package "Pet Friends - Backend" {
+  [API Gateway \n REST] as Api
+  [Serviço de Agendamentos \n (AgendamentoService)] as Agendamento
+  [Event Publisher \n (DomainEventPublisher)] as Publisher
+}
+
+package "Mensageria" {
+  cloud "Tópico:\npetfriends.consulta-agendada" as Topico
+
+  queue "Fila Notificações" as FilaNotif
+  queue "Fila Faturamento" as FilaFat
+}
+
+package "Serviços Consumidores" {
+  [NotificaçõesService] as NotifService
+  [FaturamentoService] as FatService
+}
+
+Cliente --> Api : Agenda consulta\n(HTTP POST /consultas)
+Api --> Agendamento : criarConsulta(...)
+Agendamento --> Agendamento : valida regras \n cria Consulta
+Agendamento --> Publisher : publicar \n ConsultaAgendadaEvent
+Publisher --> Topico : publish(ConsultaAgendadaEvent)
+
+Topico --> FilaNotif
+Topico --> FilaFat
+
+FilaNotif --> NotifService : consumir \n ConsultaAgendadaEvent
+FilaFat --> FatService : consumir \n ConsultaAgendadaEvent
+
+@enduml
